@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../server/node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  phone     String?
+  role      String   @default("PATIENT") // ADMIN, DOCTOR, NURSE, RECEPTIONIST, PATIENT
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  patientProfile Patient?
+  staffProfile   Staff?
+
+  @@map("users")
+}
+
+model Patient {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  patientId        String   @unique
+  age              Int
+  gender           String
+  bloodGroup       String?
+  emergencyContact String?
+  emergencyPhone   String?
+  address          String?
+  status           String   @default("OPD") // ADMITTED, OPD, DISCHARGED, CRITICAL
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  beds         Bed[]
+  bills        Bill[]
+  nurseCalls   NurseCall[]
+  appointments Appointment[]
+
+  @@map("patients")
+}
+
+model Staff {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  employeeId     String   @unique
+  specialization String?
+  department     String?
+  ward           String?
+  shift          String?
+  isOnDuty       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@map("staff")
+}
+
+model Bed {
+  id         String   @id @default(cuid())
+  bedNumber  String   @unique
+  type       String   // ICU, General Ward, Semi-Private, Private
+  ward       String   // Ward A, Ward B, Ward C, etc.
+  status     String   @default("AVAILABLE") // AVAILABLE, OCCUPIED, RESERVED
+  patientId  String?
+  patient    Patient? @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("beds")
+}
+
+model Bill {
+  id          String   @id @default(cuid())
+  billNumber  String   @unique
+  patientId   String
+  patient     Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  amount      Float
+  status      String   @default("PENDING") // PAID, PENDING, PARTIAL
+  description String?
+  date        DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("bills")
+}
+
+model NurseCall {
+  id        String   @id @default(cuid())
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  ward      String
+  status    String   @default("PENDING") // PENDING, ACKNOWLEDGED, RESOLVED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("nurse_calls")
+}
+
+model Appointment {
+  id           String   @id @default(cuid())
+  patientId    String
+  patient      Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId     String
+  doctor       Staff    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  date         DateTime
+  status       String   @default("PENDING") // PENDING, COMPLETED, CANCELLED
+  symptoms     String?
+  diagnosis    String?
+  prescription String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("appointments")
+}
